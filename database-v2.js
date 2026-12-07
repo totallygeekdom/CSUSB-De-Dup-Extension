@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Element451 - Database v2
 // @namespace    http://tampermonkey.net/
-// @version      2.78
+// @version      2.79
 // @description  Tracks duplicate entries in a database stored in browser localStorage (exports a password-protected .xlsx spreadsheet to share, or a personal .elmdb file locked to your Element451 login) — adapted for the redesigned Deduplication review-queue UI
 // @author       You
 // @match        https://*.element451.io/*
@@ -15,7 +15,7 @@
     if (window.__elm451CsvDatabaseLoaded) return;
     window.__elm451CsvDatabaseLoaded = true;
 
-    const VERSION = '2.78'; // keep in sync with @version (the build checks it)
+    const VERSION = '2.79'; // keep in sync with @version (the build checks it)
     const STORAGE_KEY = 'elm_csv_database';
     const UI_KEY = 'elm_show_db_ui';
     function showDbUi() { try { return localStorage.getItem(UI_KEY) !== 'false'; } catch (e) { return true; } }
@@ -735,6 +735,13 @@
         const v = list.join('|');
         if (row.getAttribute('data-csv-sparks') !== v) row.setAttribute('data-csv-sparks', v);
     }
+    // The points the database holds for the row's pair (its Dedup Score column), for the score chips: a pair scored in an earlier session,
+    // in another browser, or in a database that was merged in has its points here even when this browser holds no rating for it.
+    function setRowPoints(row, entry) {
+        const pts = entry ? parsePoints(entry.points) : null;
+        if (pts === null) { if (row.hasAttribute('data-csv-points')) row.removeAttribute('data-csv-points'); return; }
+        if (row.getAttribute('data-csv-points') !== String(pts)) row.setAttribute('data-csv-points', String(pts));
+    }
     // Does the row show this record's names? (A record with no usable name cannot be checked: it is taken as fitting.)
     function rowHoldsNames(row, api) {
         const text = row.textContent.trim().toLowerCase();
@@ -782,8 +789,9 @@
             let matched = 0;
             rows.forEach(row => {
                 const dbEntry = matchRowToDbEntry(row, db, usedDbIndices);
-                if (!dbEntry) { setRowSparks(row, null); return; }
+                if (!dbEntry) { setRowSparks(row, null); setRowPoints(row, null); return; }
                 applyBadge(row, dbEntry.dept);
+                setRowPoints(row, dbEntry);
                 setRowSparks(row, [dbEntry.sparkId1, dbEntry.sparkId2]); // no list data was captured (the page loaded it before this script ran): the database entry is the source
                 matched++;
             });
@@ -831,6 +839,7 @@
             // both sources: the list record's IDs and the database entry's (the score chip tries each pair of them against its ratings)
             const ids = [].concat(api ? api.sparks.slice(0, 10) : [], dbEntry ? [dbEntry.sparkId1, dbEntry.sparkId2] : []);
             setRowSparks(row, ids);
+            setRowPoints(row, dbEntry);
             if (api) tally.api++; if (api && api.sparks.length >= 2) tally.apiIds++; if (dbEntry) tally.db++; if (new Set(ids.filter(Boolean)).size >= 2) tally.ids++;
             if (!dbEntry) {
                 const b = row.querySelector('.csv-dept-badge'); if (b) b.remove();

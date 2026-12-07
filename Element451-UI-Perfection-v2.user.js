@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Element451 - UI Perfection v2
 // @namespace    http://tampermonkey.net/
-// @version      2.337
+// @version      2.338
 // @description  Merge workflow automation for Element451's redesigned "Deduplication" review-queue UI (elm-deduplication-index / elm-duplicate-field-diff-form)
 // @author       You
 // @match        https://*.element451.io/*
@@ -14,7 +14,7 @@
     // Runs once per page even if it is installed twice (e.g. in Tampermonkey and in the Chrome extension).
     if (window.__elm451UiPerfectionLoaded) return;
     window.__elm451UiPerfectionLoaded = true;
-    const VERSION = '2.337'; // keep in sync with @version
+    const VERSION = '2.338'; // keep in sync with @version
     // Browser storage can refuse a read (blocked by a policy) or a write (full: the Database script's entries share the same few MB).
     // Neither may stop the script mid-step (a failed counter write used to keep "Next duplicate" from being pressed), so every
     // read and write goes through these: a refused read is "nothing stored", a refused write returns false.
@@ -3133,6 +3133,10 @@
             const l = levelOfKey(tie[0]);
             if (l === 'old') old = true; else if (l !== 'none') return { level: l, via: 'opened' };
         }
+        // no rating of its own in this browser: the points the database holds for the pair (an earlier session, another browser, a database
+        // that was merged in). Our own rating, when there is one, always wins.
+        const pts = parseInt(row.getAttribute('data-csv-points'), 10);
+        if (isFinite(pts)) return { level: pts >= SCORE_CUT.high ? 'high' : pts >= SCORE_CUT.medium ? 'medium' : 'low', via: 'database' };
         return { level: null, why: old ? 'old' : ids.length >= 2 ? 'unrated' : 'nosparks' };
     }
     const CHIP_STYLE = { high: ['High', '#2e7d32'], medium: ['Medium', '#ef6c00'], low: ['Low', '#d32f2f'], pending: ['Pending', 'var(--elm2-bolt-blue, #1976d2)'] };
@@ -3162,7 +3166,7 @@
         const n = (f) => rows.filter(f).length;
         const rated = rows.filter(r => r.level), pend = rows.filter(r => !r.level);
         const all = loadRatings(), stored = Object.keys(all).length, old = Object.keys(all).filter(k => typeof all[k][2] !== 'string').length;
-        const line = rows.length + ' on the list: ' + rated.length + ' rated (' + n(r => r.via === 'sparks') + ' by Spark IDs, ' + n(r => r.via === 'opened') + ' by the row you opened), ' +
+        const line = rows.length + ' on the list: ' + rated.length + ' rated (' + n(r => r.via === 'sparks') + ' by Spark IDs, ' + n(r => r.via === 'opened') + ' by the row you opened, ' + n(r => r.via === 'database') + ' from the database\'s points), ' +
             pend.length + ' Pending (' + n(r => r.why === 'nosparks') + ' with no Spark IDs from the Database script, ' + n(r => r.why === 'unrated') + ' not opened yet, ' + n(r => r.why === 'old') + ' rated before 2.270: reopen). ' +
             stored + ' pairs rated in this browser' + (old ? ' (' + old + ' from before 2.270)' : '') + ', ' + Object.keys(loadRowPairs()).length + ' rows tied by a click.';
         if (line === chipSummary) return;
@@ -5020,7 +5024,7 @@
     new MutationObserver(() => {
         if (chipFrame) return;
         chipFrame = requestAnimationFrame(() => { chipFrame = 0; runStep(syncScoreChips); });
-    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-csv-sparks'] });
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-csv-sparks', 'data-csv-points'] });
 
     // =========================================================
     // MERGE COUNTER + SETTINGS PANE

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Element451 - Database v2
 // @namespace    http://tampermonkey.net/
-// @version      2.79
+// @version      2.80
 // @description  Tracks duplicate entries in a database stored in browser localStorage (exports a password-protected .xlsx spreadsheet to share, or a personal .elmdb file locked to your Element451 login) — adapted for the redesigned Deduplication review-queue UI
 // @author       You
 // @match        https://*.element451.io/*
@@ -15,7 +15,7 @@
     if (window.__elm451CsvDatabaseLoaded) return;
     window.__elm451CsvDatabaseLoaded = true;
 
-    const VERSION = '2.79'; // keep in sync with @version (the build checks it)
+    const VERSION = '2.80'; // keep in sync with @version (the build checks it)
     const STORAGE_KEY = 'elm_csv_database';
     const UI_KEY = 'elm_show_db_ui';
     function showDbUi() { try { return localStorage.getItem(UI_KEY) !== 'false'; } catch (e) { return true; } }
@@ -958,14 +958,16 @@
         return '';
     }
     const capFirst = (t) => { t = String(t || ''); return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase(); };
-    // Cell colours in the spreadsheet: Bolt Score in soft versions of the list view's chip colours (green / orange / red),
+    // Cell colours in the spreadsheet: Dedup Score (our points, coloured by the rating they give) in soft versions of the list view's chip colours (green / orange / red),
     // Dept. in the list view's chip colours, and Script vs Bolt in the light yellow of the applicant band (with dark yellow
     // text) when the script found an applicant. [key, fill, text]; the cell style number is 4 + the position here.
     const XL_PAINT = [
-        ['score:high', 'C8E6C9', '1B5E20'], ['score:medium', 'FFE0B2', 'BF360C'], ['score:low', 'FFCDD2', 'B71C1C'],
+        ['score:high', 'C8E6C9', '1B5E20'], ['score:medium', 'FFE0B2', 'BF360C'], ['score:low', 'FFCDD2', 'B71C1C'], // (the keys stay 'score:...'; they are chosen from our points)
         ['dept:Grad/IA', 'E3F2FD', '1565C0'], ['dept:UnderGrad', 'F3E5F5', '6A1B9A'], ['dept:Forbidden', 'FCE4EC', 'C2185B'], ['dept:Appeal', 'FFF8E1', 'F57F17'], ['dept:Dismissed', 'FCE4EC', 'C2185B'],
         ['applicant', 'FFF9C4', '9A6700']
     ];
+    // The rating our points give (the same cut-offs as the main script's SCORE_CUT: 70+ High, 45+ Medium, else Low), for the cell colour.
+    const levelOfPoints = (n) => n >= 70 ? 'high' : n >= 45 ? 'medium' : 'low';
     function dbRows(db) {
         const rows = db.map(e => {
             // Script vs Bolt is only exported for a merged pair
@@ -975,9 +977,9 @@
             r.nums = new Set(); // columns written as real numbers (Dedup Score), so the spreadsheet can sort and filter them
             r.dates = new Set(); // columns written as real dates (Scan Date), so the spreadsheet can sort and filter them
             const lostCol = { firstName: 'a', firstName2: 'b', lastName: 'a', lastName2: 'b' };
-            r.paint = new Map(); // column index -> a key of XL_PAINT: the cell's colour (Bolt Score, Dept., applicant pairs)
+            r.paint = new Map(); // column index -> a key of XL_PAINT: the cell's colour (Dedup Score, Dept., applicant pairs)
             DB_COLUMNS.forEach((c, i) => {
-                if (c.key === 'score' && XL_PAINT.some(x => x[0] === 'score:' + r[i].toLowerCase())) r.paint.set(i, 'score:' + r[i].toLowerCase());
+                if (c.key === 'points' && r[i] !== '') r.paint.set(i, 'score:' + levelOfPoints(Number(r[i]))); // Dedup Score: coloured by our rating (Bolt Score stays plain)
                 if (c.key === 'dept' && XL_PAINT.some(x => x[0] === 'dept:' + r[i])) r.paint.set(i, 'dept:' + r[i]);
                 if (c.key === 'choice' && /^(Applicant|Coyote ID)/i.test(r[i])) r.paint.set(i, 'applicant');
                 if (c.key === 'scanDate' && /^\d{4}-\d{2}-\d{2}$/.test(r[i])) r.dates.add(i);

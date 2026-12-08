@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Element451 - Database v2
 // @namespace    http://tampermonkey.net/
-// @version      2.80
+// @version      2.81
 // @description  Tracks duplicate entries in a database stored in browser localStorage (exports a password-protected .xlsx spreadsheet to share, or a personal .elmdb file locked to your Element451 login) — adapted for the redesigned Deduplication review-queue UI
 // @author       You
 // @match        https://*.element451.io/*
@@ -15,7 +15,7 @@
     if (window.__elm451CsvDatabaseLoaded) return;
     window.__elm451CsvDatabaseLoaded = true;
 
-    const VERSION = '2.80'; // keep in sync with @version (the build checks it)
+    const VERSION = '2.81'; // keep in sync with @version (the build checks it)
     const STORAGE_KEY = 'elm_csv_database';
     const UI_KEY = 'elm_show_db_ui';
     function showDbUi() { try { return localStorage.getItem(UI_KEY) !== 'false'; } catch (e) { return true; } }
@@ -925,13 +925,13 @@
     }), 300);
 
     // =========================================================
-    // EXPORT / IMPORT: an .xlsx spreadsheet (column widths, frozen bold header, filter / sort buttons on Bolt Score, Dept.,
+    // EXPORT / IMPORT: an .xlsx spreadsheet (column widths, frozen bold header, filter / sort buttons on Dedup Rating, Dedup Score, Dept.,
     // Scan Date and Merged).
     // =========================================================
     // Columns in file order. Merged and Script vs Bolt sit between Spark ID 2 and Row Contents.
     // width is in cm, as the spreadsheet stores it (the columns can be resized there).
     const DB_COLUMNS = [
-        { header: 'Bolt Score', key: 'score', width: 2.6 },
+        { header: 'Dedup Rating', key: 'rating', width: 2.6 }, // High / Medium / Low, worked out from the points below (not stored)
         { header: 'Dedup Score', key: 'points', width: 2.6 },
         { header: 'Firstname', key: 'firstName', width: 2.6 },
         { header: 'Lastname', key: 'lastName', width: 2.6 },
@@ -958,7 +958,7 @@
         return '';
     }
     const capFirst = (t) => { t = String(t || ''); return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase(); };
-    // Cell colours in the spreadsheet: Dedup Score (our points, coloured by the rating they give) in soft versions of the list view's chip colours (green / orange / red),
+    // Cell colours in the spreadsheet: Dedup Rating (the rating our points give) in soft versions of the list view's chip colours (green / orange / red),
     // Dept. in the list view's chip colours, and Script vs Bolt in the light yellow of the applicant band (with dark yellow
     // text) when the script found an applicant. [key, fill, text]; the cell style number is 4 + the position here.
     const XL_PAINT = [
@@ -972,14 +972,14 @@
         const rows = db.map(e => {
             // Script vs Bolt is only exported for a merged pair
             const r = DB_COLUMNS.map(c => c.key === 'points' ? (parsePoints(e.points) === null ? '' : String(parsePoints(e.points))) // 0 and negative totals are scores, not blanks
-                : String((c.key === 'choice' && e.merged !== 'Y') ? '' : c.key === 'score' ? capFirst(e.score) : c.key === 'scanDate' ? (e.scanDate || '') : (e[c.key] || '')));
+                : String((c.key === 'choice' && e.merged !== 'Y') ? '' : c.key === 'rating' ? (parsePoints(e.points) === null ? '' : capFirst(levelOfPoints(parsePoints(e.points)))) : c.key === 'scanDate' ? (e.scanDate || '') : (e[c.key] || '')));
             r.struck = new Set();
             r.nums = new Set(); // columns written as real numbers (Dedup Score), so the spreadsheet can sort and filter them
             r.dates = new Set(); // columns written as real dates (Scan Date), so the spreadsheet can sort and filter them
             const lostCol = { firstName: 'a', firstName2: 'b', lastName: 'a', lastName2: 'b' };
-            r.paint = new Map(); // column index -> a key of XL_PAINT: the cell's colour (Dedup Score, Dept., applicant pairs)
+            r.paint = new Map(); // column index -> a key of XL_PAINT: the cell's colour (Dedup Rating, Dept., applicant pairs)
             DB_COLUMNS.forEach((c, i) => {
-                if (c.key === 'points' && r[i] !== '') r.paint.set(i, 'score:' + levelOfPoints(Number(r[i]))); // Dedup Score: coloured by our rating (Bolt Score stays plain)
+                if (c.key === 'rating' && r[i] !== '') r.paint.set(i, 'score:' + r[i].toLowerCase()); // Dedup Rating: coloured by the rating our points give
                 if (c.key === 'dept' && XL_PAINT.some(x => x[0] === 'dept:' + r[i])) r.paint.set(i, 'dept:' + r[i]);
                 if (c.key === 'choice' && /^(Applicant|Coyote ID)/i.test(r[i])) r.paint.set(i, 'applicant');
                 if (c.key === 'scanDate' && /^\d{4}-\d{2}-\d{2}$/.test(r[i])) r.dates.add(i);
@@ -992,7 +992,8 @@
         });
         return [DB_COLUMNS.map(c => c.header), ...rows];
     }
-    // Rows (first = header) -> database entries. Columns are found by header name.
+    // Rows (first = header) -> database entries. Columns are found by header name. (Dedup Rating is worked out from Dedup Score, so it is not read; a Bolt Score column in
+    // an older file still is, and kept in the entry.)
     function entriesFromRows(rows) {
         if (rows.length < 2) return [];
         const header = rows[0].map(h => String(h).trim().toLowerCase());
@@ -1113,8 +1114,8 @@
         const cols = DB_COLUMNS.map((c, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + Math.round(c.width * 5.4 * 10) / 10 + '" customWidth="1"/>').join('');
         const sheetRows = rows.map((r, ri) => '<row r="' + (ri + 1) + '">' +
             DB_COLUMNS.map((c, ci) => xlsxCell(r[ci] == null ? '' : String(r[ci]), colLetter(ci) + (ri + 1), ri === 0 ? 1 : (r.dates && r.dates.has(ci) ? 3 : r.struck && r.struck.has(ci) ? 2 : r.paint && r.paint.has(ci) ? 4 + XL_PAINT.findIndex(x => x[0] === r.paint.get(ci)) : 0), !!(r.dates && r.dates.has(ci)), !!(r.nums && r.nums.has(ci)))).join('') + '</row>').join('');
-        // One filter over the whole table, with the buttons hidden on every column except Bolt Score, Dept. and Merged.
-        const filterKeys = ['score', 'points', 'dept', 'scanDate', 'merged'];
+        // One filter over the whole table, with the buttons hidden on every column except Dedup Rating, Dedup Score, Dept., Scan Date and Merged.
+        const filterKeys = ['rating', 'points', 'dept', 'scanDate', 'merged'];
         const filterRef = 'A1:' + colLetter(nCols - 1) + nRows;
         const hiddenButtons = DB_COLUMNS.map((c, i) => filterKeys.includes(c.key) ? '' : '<filterColumn colId="' + i + '" hiddenButton="1"/>').join('');
         const sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +

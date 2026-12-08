@@ -29,8 +29,11 @@ check(actionFor(acts, null) === 'stop' && actionFor(acts, undefined) === 'stop',
 check(actionFor({ high: 'skip', medium: 'skip', low: 'skip' }, null) === 'skip', 'with no rating yet and the same action for all three: that action');
 
 // blocked pairs
-check(blockedAction('stop') === 'stop', 'a blocked pair on Stop stays on screen');
-check(['merge', 'skip', 'dismiss'].every(x => blockedAction(x) === 'skip'), 'a blocked pair is never merged or dismissed by its rating: it is skipped');
+const allStop = { high: 'stop', medium: 'stop', low: 'stop' }, mixed = { high: 'merge', medium: 'stop', low: 'skip' };
+check(blockedAction('stop', mixed) === 'skip', 'a blocked pair rated on Stop is skipped while any rating is automated (Merge High, Stop Medium, Skip Low)');
+check(['merge', 'skip', 'dismiss'].every(x => blockedAction(x, mixed) === 'skip'), 'a blocked pair is never merged or dismissed by its rating: it is skipped');
+check(blockedAction('stop', allStop) === 'stop', 'with every rating on Stop (no automation) a blocked pair stays on screen');
+check(blockedAction('stop', { high: 'stop', medium: 'stop', low: 'dismiss' }) === 'skip', 'one rating on Dismiss is automation: a blocked pair on Stop is skipped');
 
 // scan
 check(isScan({ high: 'skip', medium: 'skip', low: 'skip' }) && !isScan({ high: 'skip', medium: 'skip', low: 'stop' }), 'a scan is every rating on Skip');

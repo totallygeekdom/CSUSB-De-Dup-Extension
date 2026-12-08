@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Element451 - UI Perfection v2
 // @namespace    http://tampermonkey.net/
-// @version      2.338
+// @version      2.339
 // @description  Merge workflow automation for Element451's redesigned "Deduplication" review-queue UI (elm-deduplication-index / elm-duplicate-field-diff-form)
 // @author       You
 // @match        https://*.element451.io/*
@@ -14,7 +14,7 @@
     // Runs once per page even if it is installed twice (e.g. in Tampermonkey and in the Chrome extension).
     if (window.__elm451UiPerfectionLoaded) return;
     window.__elm451UiPerfectionLoaded = true;
-    const VERSION = '2.338'; // keep in sync with @version
+    const VERSION = '2.339'; // keep in sync with @version
     // Browser storage can refuse a read (blocked by a policy) or a write (full: the Database script's entries share the same few MB).
     // Neither may stop the script mid-step (a failed counter write used to keep "Next duplicate" from being pressed), so every
     // read and write goes through these: a refused read is "nothing stored", a refused write returns false.
@@ -126,8 +126,10 @@
         const all = RATING_LEVELS.map(r => actions[r]);
         return all.every(a => a === all[0]) ? all[0] : 'stop';
     }
-    // A blocked pair (department, Appeal, Forbidden, different student IDs) is never merged or dismissed by its rating: Stop stays Stop, the rest skip.
-    const blockedAction = (action) => action === 'stop' ? 'stop' : 'skip';
+    // A blocked pair (department, Appeal, Forbidden) is never merged or dismissed by its rating, and is not one for you to work on, so it is skipped,
+    // even when its rating is on Stop (Stop means "leave it to me" for the pairs you may work on). Only with every rating on Stop (no automation at all,
+    // the script just helps by hand) does a blocked pair stay on screen.
+    const blockedAction = (action, actions) => actions && RATING_LEVELS.every(r => actions[r] === 'stop') ? 'stop' : 'skip';
     // Every rating on Skip: a scan (the pairs are only recorded as they go by)
     const isScan = (actions) => RATING_LEVELS.every(r => actions[r] === 'skip');
     // ---- RATING ACTIONS END ----
@@ -4833,12 +4835,12 @@
             // which action applies depends on the rating, so a rating that has not shown yet is waited for (SCORE_WAIT_MS)
             if (ratingsDiffer() && !getScoreChipLevel() && Date.now() - pairFirstSeenAt < SCORE_WAIT_MS) return;
             resolutionAttempted = true;
-            const act = blockedAction(pairAction());
+            const act = blockedAction(pairAction(), CFG.ACTIONS);
             console.log('[elm2] Blocked:', blockers.map(b => b.type + (b.reason ? ' (' + b.reason + ')' : '')).join(', '),
                 '| rating action', pairAction(), '->', act === 'skip' ? 'skip' : 'stop');
             if (act === 'skip') {
                 setTimeout(() => skipToNext('blocked', blockerLabel(blockers)), 1200);
-            } else announceStop('this pair is blocked (' + blockerLabel(blockers) + ') and its rating is set to Stop.');
+            } else announceStop('this pair is blocked (' + blockerLabel(blockers) + ').');
             return;
         }
         if (!resolutionAttempted) console.log('[elm2] Not blocked — allowed dept:', CFG.ALLOWED_DEPARTMENT, '| detected:', detectActualDepartment().dept);
@@ -4868,8 +4870,8 @@
             const laterWhy = dismissOn() ? dismissReason() : '';
             if (laterWhy && laterWhy !== 'wait') { startAutoDismiss(phaseOnePairKey, laterWhy); return; }
             if (laterBlockers.length > 0) {
-                if (blockedAction(pairAction()) === 'skip') { skipToNext('blocked', blockerLabel(laterBlockers)); }
-                else announceStop('this pair is blocked (' + blockerLabel(laterBlockers) + ') and its rating is set to Stop.');
+                if (blockedAction(pairAction(), CFG.ACTIONS) === 'skip') { skipToNext('blocked', blockerLabel(laterBlockers)); }
+                else announceStop('this pair is blocked (' + blockerLabel(laterBlockers) + ').');
                 return;
             }
             runAutoResolution();
@@ -5217,7 +5219,7 @@
             actionSelects.forEach(sel => { sel.value = a[sel.dataset.rating]; });
             const used = ACTION_NAMES.filter(n => RATING_LEVELS.some(r => a[r] === n));
             // one line per action in use, then the notes on their own lines
-            actionsDesc.textContent = used.map(n => ACTION_DESC[n]).join('\n') + '\nBlocked pairs are skipped, or stay on Stop.';
+            actionsDesc.textContent = used.map(n => ACTION_DESC[n]).join('\n') + '\nBlocked pairs are skipped.';
         };
         actionSelects.forEach(sel => sel.addEventListener('change', () => {
             lsSet(ACTION_KEY(sel.dataset.rating), sel.value);

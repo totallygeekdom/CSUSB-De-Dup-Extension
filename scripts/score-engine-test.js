@@ -143,8 +143,9 @@ pairs.forEach(([name, r]) => {
 });
 // a remembered pair follows a weight change: the same slots, rated by an engine whose address weight is lower
 const remembered = slotsToString(pairs[0][1].slots);
-const other = load(src.slice(a, b).replace('high: 70,', 'high: 100,'));
-check(pairs[0][1].level === 'high' && other.scoreSlots(slotsFromString(remembered)).level === 'medium', 'the same remembered slots re-rate under changed rules (High cutoff 70 -> 100: High -> Medium)');
+const stricter = pairs[0][1].points + 1; // a High cutoff just above this pair's points
+const other = load(src.slice(a, b).replace('high: 70,', 'high: ' + stricter + ','));
+check(pairs[0][1].level === 'high' && other.scoreSlots(slotsFromString(remembered)).level === 'medium', 'the same remembered slots re-rate under changed rules (High cutoff 70 -> ' + stricter + ': High -> Medium)');
 const slotText = slotsToString(pairs[0][1].slots);
 check(!/[A-Za-z]{6,}\.?\d?/.test(slotText.replace(/[a-z]+\.\d|[A-Za-z]+(?=,|$|\*)/g, '')) && !/ana|cruz|2004|@/i.test(slotText), 'the remembered text holds no names, dates or contact details: "' + slotText + '"');
 check(scoreSlots({ 'dob.0': 1, 'retiredRule.0': 1 }) === null && slotsFromString('dob.0,,x') === null && slotsFromString(undefined) === null, 'an unknown slot or a malformed text is not rated (so the chip reads Pending)');
@@ -157,6 +158,18 @@ check(scoreSlots({ 'dob.0': 1, 'retiredRule.0': 1 }) === null && slotsFromString
   check(!diff.items.some(i => i.key === 'bolt') && pts(diff, 'boltDifferent') === SCORE_W.boltDifferent, 'Bolt Medium + "different people": no Medium bonus, only ' + SCORE_W.boltDifferent);
   check(!diffHigh.items.some(i => i.key === 'bolt') && diff.points === base.points - SCORE_W.boltMedium + SCORE_W.boltDifferent, 'the points are the same with or without the bonus plus the penalty (' + diff.points + ')');
 }
+
+// the same address together with the exact same names
+const exactAddr = score(person, person, { addrState: 'match' });
+check(SCORE_W.addrName === 10 && pts(exactAddr, 'addressName') === 10, 'the same address with the exact same first and last names earns extra points (+10)');
+check(exactAddr.points === 15 + 15 + 25 + 10, 'same name + same address = first 15 + last 15 + address 25 + extra 10 (' + exactAddr.points + ')');
+check(pts(score(person, person, { addrState: 'mismatch' }), 'addressName') === null && pts(score(person, person), 'addressName') === null, 'no extra points without the same address');
+check(pts(score({ first: 'Robert', last: 'Cruz' }, { first: 'Bob', last: 'Cruz' }, { addrState: 'match' }), 'addressName') === null, 'a nickname is not the exact same name: no extra points');
+check(pts(score({ first: 'Lan', last: 'Vo' }, { first: 'Tran Mai Lan', last: 'Vo' }, { addrState: 'match' }), 'addressName') === null, 'one name inside the other is not the exact same name: no extra points');
+check(pts(score({ first: 'Ana', last: 'Del Rio Soto' }, { first: 'Ana', last: 'Soto' }, { addrState: 'match' }), 'addressName') === null, 'overlapping last names are not the exact same name: no extra points');
+check(pts(score({ first: 'Ana', last: 'Cruz' }, { first: 'Eva', last: 'Cruz' }, { addrState: 'match' }), 'addressName') === null, 'twins (different first names) at one address get no extra points');
+check(pts(score({ first: 'ANA', last: 'cruz' }, { first: 'Ana', last: 'Cruz ' }, { addrState: 'match' }), 'addressName') === 10, 'capitals and spacing do not matter');
+check(scoreSlots(exactAddr.slots).points === exactAddr.points, 'the extra points survive the remembered slots round trip (' + slotsToString(exactAddr.slots) + ')');
 
 console.log(failures ? failures + ' check(s) failed' : 'all checks passed');
 process.exit(failures ? 1 : 0);

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Element451 - UI Perfection v2
 // @namespace    http://tampermonkey.net/
-// @version      2.339
+// @version      2.340
 // @description  Merge workflow automation for Element451's redesigned "Deduplication" review-queue UI (elm-deduplication-index / elm-duplicate-field-diff-form)
 // @author       You
 // @match        https://*.element451.io/*
@@ -14,7 +14,7 @@
     // Runs once per page even if it is installed twice (e.g. in Tampermonkey and in the Chrome extension).
     if (window.__elm451UiPerfectionLoaded) return;
     window.__elm451UiPerfectionLoaded = true;
-    const VERSION = '2.339'; // keep in sync with @version
+    const VERSION = '2.340'; // keep in sync with @version
     // Browser storage can refuse a read (blocked by a policy) or a write (full: the Database script's entries share the same few MB).
     // Neither may stop the script mid-step (a failed counter write used to keep "Next duplicate" from being pressed), so every
     // read and write goes through these: a refused read is "nothing stored", a refused write returns false.
@@ -2425,6 +2425,8 @@
         email: [40, 0], emailName: [15, 0], phone: [25, 0],
         first: [15, -30], firstRelated: [7, 0], last: [15, -15], lastPartial: [7, 0],
         address: [25, -3], soft: [5, 0],
+        // The same address together with the exact same first and last names (not a nickname, an initial or one name inside the other): one person, not a household.
+        addrName: 10,
         boltHigh: 10, boltMedium: 5, boltLow: -10, boltDifferent: -10, boltError: -5,
         applicantVsCoyote: -40,
         // Twin rule: when the first names do not match (a nickname, an initial or one name inside the other still matches) and no Coyote ID or
@@ -2651,6 +2653,8 @@
         if (ev.addrState === 'match' && twin) add('address', 'Address', W.twinAddress, 'against', 'the same address with different first names (family members often share one)', { twin: true, slot: 'twinAddress' });
         else if (ev.addrState === 'match') { add('address', 'Address', W.address[0], 'for', 'the same address', { strong: true, slot: 'address.0' }); }
         else if (ev.addrState === 'mismatch') add('address', 'Address', W.address[1], 'against', 'different addresses (people move)', { slot: 'address.1' });
+        // The same address with the exact same first and last names: extra points (it can only be one person: not twins, which have different first names)
+        if (ev.addrState === 'match' && firstState === 'same' && lastState === 'same') add('addressName', 'Same name at the same address', W.addrName, 'for', 'the exact same name at the same address', { slot: 'addrName' });
         // Soft fields
         [['studentType', 'Student type'], ['level', 'Academic level'], ['school', 'School attended']].forEach(([k, label]) => {
             if (both(A[k], B[k]) && scFold(A[k]) === scFold(B[k])) add(k, label, W.soft[0], 'for', 'the same ' + label.toLowerCase(), { slot: 'soft.0' });
@@ -2713,7 +2717,7 @@
         const matchPhrases = [];
         if (nameBoth) matchPhrases.push('the same name (' + full(A) + ')');
         else names.forEach(n => matchPhrases.push(n.phrase));
-        fors.forEach(i => { if (i.key !== 'emailNameHint' && i.key !== 'emailDob') matchPhrases.push(i.phrase); });
+        fors.forEach(i => { if (i.key !== 'emailNameHint' && i.key !== 'emailDob' && i.key !== 'addressName') matchPhrases.push(i.phrase); });
         const hints = fors.filter(i => i.key === 'emailNameHint' || i.key === 'emailDob');
         if (matchPhrases.length) out.paragraphs.push('Both records have ' + list(matchPhrases) + '.');
         if (hints.length) out.paragraphs.push(cap(list(hints.map(h => h.phrase))) + '.');

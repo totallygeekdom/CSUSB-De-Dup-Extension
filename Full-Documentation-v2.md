@@ -5,7 +5,7 @@ This document covers the two v2 userscripts, which target Element451's redesigne
 
 | Script | File | Current version |
 |---|---|---|
-| Element451 - UI Perfection v2 | `Element451-UI-Perfection-v2.user.js` | `@version 2.339`, shown in the settings pane |
+| Element451 - UI Perfection v2 | `Element451-UI-Perfection-v2.user.js` | `@version 2.340`, shown in the settings pane |
 | Element451 - Database v2 | `database-v2.js` | `@version 2.81` |
 | Element451 - Database Merge v2 (optional) | `database-merge-v2.js` | `@version 1.17`, see [section 17](#17-database-merge) |
 
@@ -385,6 +385,7 @@ A three-way switch picks the view: **Write-up** (the plain-English write-up), **
 | First name (same / nickname or initial) | +15 / +7 | -30 |
 | Last name (same / overlapping) | +15 / +7 | -15 |
 | Address (the page's own comparer) | +25 | -3 |
+| Same address **and** the exact same first and last name | +10 extra (UI 2.340) | |
 | Student type, Academic level, School attended | +5 each | 0 |
 | Name or birth date found in an email address | name: +6 first + last, +4 first 3+ letters + last (`mar.soto`), +3 initial + last, +2 first or last alone, up to +10 for the pair / birth date: +20 (year only +3) | -8 (a full date that disagrees) |
 | Applicant with no Coyote ID vs a contact that has one | | -40 |
@@ -598,6 +599,7 @@ Header `Database N` pill (tonal orange, with a database icon in an orange circle
 - **Matching gender +5** (UI 2.284): the same gender on both records is +5, like student type, level and school; a different or missing one is 0. A gender that matches is read from its row like any other (the matching rows are kept on the page).
 - **A cover while a pair is read and scored** (UI 2.311): while the matching rows are shown, read and hidden again (and, for up to 4 s, while Bolt's overview has not shown yet) the fields are covered by a white layer with the Material 3 Expressive loading indicator (contained: a shape that morphs through a soft burst, a 9-sided cookie, a pentagon, a pill, a sunny shape, a 4-sided cookie and an oval while it turns, in a round orange container; UI 2.312, it was a circular progress). It hides the rows appearing and disappearing, and blocks clicks and keys on the fields (Escape still cancels an auto-merge). It never stays longer than 8 s; the console says when it gave up. The Dedup analysis card shows pulsing placeholder lines (a skeleton) in the meantime instead of Bolt's own text, for at most 8 s per pair.
 - **Two score columns, both ours** (Database 2.80, 2.81): the spreadsheet has no **Bolt Score** column any more. The first is **Dedup Rating** (High / Medium / Low, worked out from the points: 70+ High, 45+ Medium, else Low), the only coloured cell (green / orange / red); the second is **Dedup Score**, the number. Bolt's own score is no longer written out, though an older file's Bolt Score column is still read on import. Formatting is cell colour only: filters and sort order work on the text and the number.
+- **Extra points for the same address with the exact same name** (UI 2.340): when the address matches and both the first name and the last name are the exact same (capitals, accents and spacing aside), the pair gets **+10** more (`addrName`; *Same name at the same address* in the points table). A nickname, an initial, one name inside the other, overlapping last names and different first names (twins) do not earn it. So same name + same address alone is 65 (Medium); with any other evidence it reaches High. Pairs already remembered under the older rules are re-rated when their pair is opened again.
 - **Blocked pairs are skipped on Stop too** (UI 2.339): a pair blocked by its department (or Appeal / Forbidden) was left on screen when its rating was set to Stop, so with Undergrad the only allowed department and Medium on Stop, a Grad/IA pair rated Medium halted the run. A blocked pair is now skipped whatever its rating, unless every rating is on Stop.
 - **List chips use the database's points** (UI 2.338, Database 2.79): a list row with no rating of its own in this browser shows the rating of the points the database holds for its pair (`data-csv-points`), so scores from an earlier session, another browser or a merged-in database no longer read Pending ([10.6](#106-dedup-analysis-our-rating-and-write-up)). A rating remembered in this browser still wins. The console's chip line counts these as *from the database's points*.
 - **Auto-merge stops are announced; Merge stays set** (UI 2.337): a system notification says why a run of automatic merges stopped ([4.5b](#45b-notify-when-auto-merge-stops-ui-2337)), and a rating set to Merge is no longer put back to Stop in each new browser session. Switch: **Notify when auto-merge stops**.

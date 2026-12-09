@@ -171,6 +171,18 @@ check(pts(score({ first: 'Ana', last: 'Cruz' }, { first: 'Eva', last: 'Cruz' }, 
 check(pts(score({ first: 'ANA', last: 'cruz' }, { first: 'Ana', last: 'Cruz ' }, { addrState: 'match' }), 'addressName') === 10, 'capitals and spacing do not matter');
 check(scoreSlots(exactAddr.slots).points === exactAddr.points, 'the extra points survive the remembered slots round trip (' + slotsToString(exactAddr.slots) + ')');
 
+// the same phone number together with the exact same names
+const ph = (a, b, p1, p2) => score({ ...a, phone: p1 }, { ...b, phone: p2 });
+const phoneExact = ph(person, person, '3105550101', '(310) 555-0101');
+check(SCORE_W.phoneName === 10 && pts(phoneExact, 'phoneName') === 10, 'the same phone number with the exact same first and last names earns extra points (+10)');
+check(pts(ph(person, person, '3105550101', '9515550199'), 'phoneName') === null && pts(score(person, person), 'phoneName') === null, 'no extra points without the same phone number');
+check(pts(ph({ first: 'Robert', last: 'Cruz' }, { first: 'Bob', last: 'Cruz' }, '3105550101', '3105550101'), 'phoneName') === null, 'a nickname is not the exact same name: no extra phone points');
+check(pts(ph({ first: 'Ana', last: 'Cruz' }, { first: 'Eva', last: 'Cruz' }, '3105550101', '3105550101'), 'phoneName') === null, 'different first names with one phone (a family): no extra points');
+check(pts(ph({ first: 'Ana', last: 'Del Rio Soto' }, { first: 'Ana', last: 'Soto' }, '3105550101', '3105550101'), 'phoneName') === null, 'overlapping last names are not the exact same name: no extra phone points');
+check(scoreSlots(phoneExact.slots).points === phoneExact.points, 'the phone extra survives the remembered slots round trip (' + slotsToString(phoneExact.slots) + ')');
+const both10 = score({ ...person, phone: '3105550101' }, { ...person, phone: '3105550101' }, { addrState: 'match' });
+check(pts(both10, 'phoneName') === 10 && pts(both10, 'addressName') === 10, 'the phone and the address extras add up when both apply');
+
 // schools: a shared school earns points; two different California high schools (from the CDE list) cost points; anything else is left alone
 const sch = (x, y) => score({ ...person, school: x }, { ...person, school: y });
 check(SCORE_W.schoolMatch === 5 && SCORE_W.schoolDiffer === -10, 'a shared school is +5, two different high schools -10');
@@ -186,6 +198,18 @@ check(pts(sch('Patriot High School (054159); Cal Poly Pomona (004696)', 'Cal Pol
 check(pts(sch('Patriot High School (054159) Norco High School (053950)', 'Norco High School (053950)'), 'school') === 5, 'several schools with codes in one value are split at each code');
 const schoolHard = scoreSlots(sch('Patriot High School (054159)', 'Norco High School (053950)').slots);
 check(schoolHard.points === sch('Patriot High School (054159)', 'Norco High School (053950)').points, 'the school points survive the remembered slots round trip');
+// misspellings
+check(pts(sch('Patriot High Scool', 'Patriot High School (054159)'), 'school') === 5, 'a misspelled school name is still the same school (Scool): +5');
+check(pts(sch('Patriott High School', 'Patriot Hgh'), 'school') === 5, 'misspellings on both sides still match: +5');
+check(pts(sch('Patriot Highschool', 'Patriot H.S.'), 'school') === 5, '"Highschool" and "H.S." read as "High School": +5');
+check(pts(sch('Patriot High Scool', 'Norco High Schol'), 'school') === -10, 'two misspelled names are still identified as different high schools: -10');
+check(pts(sch('Patriott High School', 'Norco High School (053950)'), 'school') === -10, 'a misspelled high school against another one: -10');
+check(pts(sch('Imaginary Prep Acadmy', 'Patriot High School (054159)'), 'school') === null, 'a misspelled name that is not close to any high school is not identified: nothing');
+check(pts(sch('Cal Poly Pomona', 'Cal Poly Pomna'), 'school') === 5, 'two names that are not on the list, one misspelled, still match: +5');
+check(pts(sch('Cal Poly Pomona', 'Cal State Fullerton'), 'school') === null, 'different colleges, even misspelled: nothing');
+check(pts(sch('Norco High School (053950)', 'Corona High School (053000)'), 'school') === -10, 'two real high schools whose names are only a few letters apart are different when their codes differ');
+const t0 = Date.now(); for (let q = 0; q < 200; q++) sch('Sunnyvale Hihg School ' + q, 'Fremont Hgh School ' + q); // names near nothing on the list: the work is bounded
+check(Date.now() - t0 < 5000, 'identifying 400 unlisted misspelled names takes ' + (Date.now() - t0) + ' ms');
 const listText = src.slice(src.indexOf('// ---- HIGH SCHOOLS START'), src.indexOf('// ---- HIGH SCHOOLS END'));
 check((listText.match(/\|/g) || []).length > 2000, 'the California high school list is in the userscript (' + ((listText.match(/\|/g) || []).length + 1) + ' names)');
 

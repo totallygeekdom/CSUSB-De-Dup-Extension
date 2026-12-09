@@ -23,6 +23,7 @@ Points view too. They are shown for information only: the rating is the points a
 | Last name | +15 same; +7 overlapping | -15 |  |
 | Address (the page's own comparer) | +25 | -3 (people move) | **Yes** |
 | Same address with the exact same first and last names (not a nickname, an initial or one name inside the other) | +10 extra | | |
+| Same phone number with the exact same first and last names | +10 extra | | |
 | Student type, academic level | +5 each | 0 |  |
 | Schools (the Schools row; a school the records share, or two different California high schools from the CDE directory, matched by the school's code, else its name) | +5 a school in common | -10 two different high schools; a college, or a school not on the list, never counts against the pair | |
 | Name of the other record found in an email address (counted whether or not the names match) | +6 first + last name, +4 first 3+ letters + last name (mar.soto), +3 first initial + last name, +2 first or last name alone (capped at +10 for the pair) | none |  |
@@ -53,14 +54,14 @@ Each row is run through the live engine (the Bolt score is not included unless t
 | Same DOB + name + address, Bolt High | 115 | **High** |
 | Same name + email + address, Bolt High | 115 | **High** |
 | Same DOB + email + name | 110 | **High** |
+| Same name + phone + address, Bolt High | 110 | **High** |
 | Jr./Sr. (same name, address, family email, no DOB on file) | 109 | **High** |
 | Same Coyote ID, different first name | 105 | **High** |
 | Same Coyote ID + name, clearly different DOB | 105 | **High** |
 | Same DOB + name + address | 105 | **High** |
-| Same name + phone + address, Bolt High | 100 | **High** |
-| Same DOB + phone + name | 95 | **High** |
+| Same DOB + phone + name | 105 | **High** |
+| Same name, email, phone and address, clearly different DOB | 95 | **High** |
 | Same name, address and soft fields, Bolt High (nothing else strong) | 90 | **High** |
-| Same name, email, phone and address, clearly different DOB | 85 | **High** |
 | Same DOB + address, same last name only | 80 | **High** |
 | Same name + email + address + soft fields, clearly different DOB | 75 | **High** |
 | Same name, a family name put first on one record (Lan Vo / Tran Mai Lan Vo), same DOB | 70 | **High** |

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Element451 - UI Perfection v2
 // @namespace    http://tampermonkey.net/
-// @version      2.342
+// @version      2.343
 // @description  Merge workflow automation for Element451's redesigned "Deduplication" review-queue UI (elm-deduplication-index / elm-duplicate-field-diff-form)
 // @author       You
 // @match        https://*.element451.io/*
@@ -14,7 +14,7 @@
     // Runs once per page even if it is installed twice (e.g. in Tampermonkey and in the Chrome extension).
     if (window.__elm451UiPerfectionLoaded) return;
     window.__elm451UiPerfectionLoaded = true;
-    const VERSION = '2.342'; // keep in sync with @version
+    const VERSION = '2.343'; // keep in sync with @version
     // Browser storage can refuse a read (blocked by a policy) or a write (full: the Database script's entries share the same few MB).
     // Neither may stop the script mid-step (a failed counter write used to keep "Next duplicate" from being pressed), so every
     // read and write goes through these: a refused read is "nothing stored", a refused write returns false.
@@ -2429,6 +2429,8 @@
         addrName: 10,
         // The same phone number together with the exact same first and last names, likewise.
         phoneName: 10,
+        // Two email addresses that are the same before the @ (numbers, dots and all) on different domains (ana.cruz@gmail.com and ana.cruz@yahoo.com): on top of emailName.
+        emailLocal: 10,
         // Schools (the Schools row): a school the two records share, or two different California high schools (see CA_HIGH_SCHOOLS). A college or a school
         // that is not on the list never counts against the pair (people attend several colleges, and the list holds only high schools).
         schoolMatch: 5, schoolDiffer: -10,
@@ -2698,7 +2700,11 @@
             let core = null;
             if (!exact) ea.forEach(x => eb.forEach(y => { if (!core && emailCore(x).length >= 5 && emailCore(x) === emailCore(y)) core = [x.split('@')[0], y.split('@')[0]]; }));
             if (exact) { add('email', 'Email', W.email[0], 'for', 'the same email address (' + exact + ')', { strong: true, slot: 'email.0' }); }
-            else if (core) add('email', 'Email', W.emailName[0], 'for', core[0] === core[1] ? 'email addresses with the same name part (' + core[0] + ')' : 'email addresses with the same name part, apart from the numbers (' + core[0] + ' and ' + core[1] + ')', { slot: 'emailName.0' });
+            else if (core) {
+                add('email', 'Email', W.emailName[0], 'for', core[0] === core[1] ? 'email addresses with the same name part (' + core[0] + ')' : 'email addresses with the same name part, apart from the numbers (' + core[0] + ' and ' + core[1] + ')', { slot: 'emailName.0' });
+                // the whole name before the @ is the same, numbers and all, only the domain differs: extra points
+                if (core[0] === core[1]) add('emailLocal', 'Email', W.emailLocal, 'for', 'the exact same email name on different domains (' + core[0] + ')', { slot: 'emailLocal' });
+            }
             else add('email', 'Email', 0, 'info', 'different email addresses (people often have several)');
         }
         // Phone

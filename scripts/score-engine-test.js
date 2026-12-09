@@ -183,6 +183,17 @@ check(scoreSlots(phoneExact.slots).points === phoneExact.points, 'the phone extr
 const both10 = score({ ...person, phone: '3105550101' }, { ...person, phone: '3105550101' }, { addrState: 'match' });
 check(pts(both10, 'phoneName') === 10 && pts(both10, 'addressName') === 10, 'the phone and the address extras add up when both apply');
 
+// the same email name on different domains
+const em = (x, y) => score({ ...person, emails: [x] }, { ...person, emails: [y] });
+const sameLocal = em('ana.cruz2004@gmail.com', 'ana.cruz2004@yahoo.com');
+check(SCORE_W.emailLocal === 10 && pts(sameLocal, 'emailLocal') === 10 && pts(sameLocal, 'email') === 15, 'the exact same email name on different domains: the same-name part +15 and an extra +10');
+check(pts(em('ana.cruz@gmail.com', 'ana.cruz@gmail.com'), 'emailLocal') === null && pts(em('ana.cruz@gmail.com', 'ana.cruz@gmail.com'), 'email') === 40, 'the same address is +40 and gets no domain extra');
+check(pts(em('maria.soto444@gmail.com', 'maria.soto1111@gmail.com'), 'emailLocal') === null && pts(em('maria.soto444@gmail.com', 'maria.soto1111@gmail.com'), 'email') === 15, 'names that differ in the numbers are not the exact same: no extra');
+check(pts(em('Ana.Cruz@Gmail.com', 'ana.cruz@yahoo.com'), 'emailLocal') === 10, 'capitals do not matter');
+check(pts(em('jd1@gmail.com', 'jd1@yahoo.com'), 'emailLocal') === null, 'a short name (under 5 letters) is not compared: no extra');
+check(pts(em('ana.cruz@gmail.com', 'eva.cruz@gmail.com'), 'emailLocal') === null, 'different names: no extra');
+check(scoreSlots(sameLocal.slots).points === sameLocal.points, 'the email extra survives the remembered slots round trip (' + slotsToString(sameLocal.slots) + ')');
+
 // schools: a shared school earns points; two different California high schools (from the CDE list) cost points; anything else is left alone
 const sch = (x, y) => score({ ...person, school: x }, { ...person, school: y });
 check(SCORE_W.schoolMatch === 5 && SCORE_W.schoolDiffer === -10, 'a shared school is +5, two different high schools -10');

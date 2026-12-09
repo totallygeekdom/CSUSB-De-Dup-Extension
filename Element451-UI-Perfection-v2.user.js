@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Element451 - UI Perfection v2
 // @namespace    http://tampermonkey.net/
-// @version      2.343
+// @version      2.344
 // @description  Merge workflow automation for Element451's redesigned "Deduplication" review-queue UI (elm-deduplication-index / elm-duplicate-field-diff-form)
 // @author       You
 // @match        https://*.element451.io/*
@@ -14,7 +14,7 @@
     // Runs once per page even if it is installed twice (e.g. in Tampermonkey and in the Chrome extension).
     if (window.__elm451UiPerfectionLoaded) return;
     window.__elm451UiPerfectionLoaded = true;
-    const VERSION = '2.343'; // keep in sync with @version
+    const VERSION = '2.344'; // keep in sync with @version
     // Browser storage can refuse a read (blocked by a policy) or a write (full: the Database script's entries share the same few MB).
     // Neither may stop the script mid-step (a failed counter write used to keep "Next duplicate" from being pressed), so every
     // read and write goes through these: a refused read is "nothing stored", a refused write returns false.
@@ -2124,6 +2124,7 @@
     let skipInFlightKey = '';
     // Every skip is announced with a short label ("Skip: Appeal") when outcome toasts are on.
     function skipToNext(reason, label) {
+        autoRunActive = true; // a skip is the script's own doing, so a later pair that needs you ends this run
         if (label && toastsEnabled()) showMergeNotice('Skip: ' + label, true);
         const key = getPairKey();
         if (skipInFlightKey === key) return; // already skipping this pair
@@ -4026,6 +4027,7 @@
             const btn = getSidebarActionButton('Dismiss');
             if (!btn || btn.disabled) { if (Date.now() - st.t0 < 8000) next(300); else fail('no Dismiss button', true); return; }
             clickAllowed(btn);
+            autoRunActive = true; // a dismissal is the script's own doing too
             st.step = 'dialog'; st.t1 = Date.now();
             next(200);
             return;
@@ -4115,7 +4117,7 @@
     function systemNotify(reason) {
         try {
             if (!canNotify() || Notification.permission !== 'granted') return false;
-            const n = new Notification('Auto-merge stopped', { body: reason, tag: 'elm2-auto-merge-stop', requireInteraction: true });
+            const n = new Notification('Auto-merge stopped', { body: reason, tag: 'elm2-auto-merge-stop', renotify: true, requireInteraction: true }); // one at a time, but each stop alerts again (a same-tag notification replaces the last one silently without renotify)
             n.onclick = () => { try { window.focus(); n.close(); } catch (e) {} };
             return true;
         } catch (e) { return false; }

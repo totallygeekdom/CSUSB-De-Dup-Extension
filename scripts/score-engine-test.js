@@ -20,8 +20,8 @@ const person = { first: 'Ana', last: 'Cruz' };
 // weights
 check(SCORE_W.address[0] === 25 && pts(score(person, person, { addrState: 'match' }), 'address') === 25, 'a matching address is +25');
 check(SCORE_W.address[1] === -3, 'a different address is still -3 (people move)');
-const soft = { studentType: 'ftf', level: 'ug', school: 'csusb' };
-check(['studentType', 'level', 'school'].every(k => pts(score({ ...person, ...soft }, { ...person, ...soft }), k) === 5), 'student type, academic level and school attended are +5 each');
+const soft = { studentType: 'ftf', level: 'ug' };
+check(['studentType', 'level'].every(k => pts(score({ ...person, ...soft }, { ...person, ...soft }), k) === 5), 'student type and academic level are +5 each');
 check(pts(score({ ...person, coyote: '009123456' }, { ...person, coyote: '009123456' }), 'coyote') === 120 && pts(score({ ...person, cas: '8812345' }, { ...person, cas: '8812345' }), 'cas') === 120 && pts(score({ ...person, coyote: '1' + '23456' }, { ...person, coyote: '654321' }), 'coyote') === -120 && pts(score({ ...person, cas: '123456' }, { ...person, cas: '654321' }), 'cas') === -18, 'a matching Coyote ID or CAS ID is +120; different Coyote IDs are -120, different CAS IDs -18');
 const casDiff = score({ ...person, dob: '2004-01-02' }, { ...person, dob: '2004-01-02', cas: '654321' }), casDiff2 = score({ ...person, dob: '2004-01-02', cas: '123456' }, { ...person, dob: '2004-01-02', cas: '654321' });
 check(casDiff2.hard === false && casDiff2.level === 'medium', 'different CAS IDs are not a hard conflict (a student can have several applications): same name and birth date stays Medium (' + casDiff2.points + ')');
@@ -170,6 +170,24 @@ check(pts(score({ first: 'Ana', last: 'Del Rio Soto' }, { first: 'Ana', last: 'S
 check(pts(score({ first: 'Ana', last: 'Cruz' }, { first: 'Eva', last: 'Cruz' }, { addrState: 'match' }), 'addressName') === null, 'twins (different first names) at one address get no extra points');
 check(pts(score({ first: 'ANA', last: 'cruz' }, { first: 'Ana', last: 'Cruz ' }, { addrState: 'match' }), 'addressName') === 10, 'capitals and spacing do not matter');
 check(scoreSlots(exactAddr.slots).points === exactAddr.points, 'the extra points survive the remembered slots round trip (' + slotsToString(exactAddr.slots) + ')');
+
+// schools: a shared school earns points; two different California high schools (from the CDE list) cost points; anything else is left alone
+const sch = (x, y) => score({ ...person, school: x }, { ...person, school: y });
+check(SCORE_W.schoolMatch === 5 && SCORE_W.schoolDiffer === -10, 'a shared school is +5, two different high schools -10');
+check(pts(sch('Patriot High School (054159)', 'Patriot High School (054159)'), 'school') === 5, 'the same school (same code) is +5');
+check(pts(sch('Patriot High School (054159)', 'PATRIOT HIGH'), 'school') === 5, 'the same school by name, with or without "School", the code and capitals: +5');
+check(pts(sch('Patriot High School (054159)', 'Norco High School (053950)'), 'school') === -10, 'two different high schools: -10');
+check(pts(sch('Patriot High School (054159)', 'Cal Poly Pomona (004696)'), 'school') === null, 'a high school and a college: no points either way');
+check(pts(sch('California State University, San Bernardino (001234)', 'University of California, Riverside (001316)'), 'school') === null, 'two different colleges: nothing (people attend several)');
+check(pts(sch('Patriot High School (054159)', 'Imaginary Prep Academy (999999)'), 'school') === null, 'a school that is not on the list is never counted against the pair');
+check(pts(sch('Patriot High School (054159)', 'Patriot High School (111111)'), 'school') === -10, 'two high schools with the same name but different codes are two schools: -10, not a match');
+check(pts(sch('Patriot High School (054159)', ''), 'school') === null && pts(score(person, person), 'school') === null, 'a school on one side only: nothing');
+check(pts(sch('Patriot High School (054159); Cal Poly Pomona (004696)', 'Cal Poly Pomona (004696)'), 'school') === 5, 'several schools in one value: one in common is a match');
+check(pts(sch('Patriot High School (054159) Norco High School (053950)', 'Norco High School (053950)'), 'school') === 5, 'several schools with codes in one value are split at each code');
+const schoolHard = scoreSlots(sch('Patriot High School (054159)', 'Norco High School (053950)').slots);
+check(schoolHard.points === sch('Patriot High School (054159)', 'Norco High School (053950)').points, 'the school points survive the remembered slots round trip');
+const listText = src.slice(src.indexOf('// ---- HIGH SCHOOLS START'), src.indexOf('// ---- HIGH SCHOOLS END'));
+check((listText.match(/\|/g) || []).length > 2000, 'the California high school list is in the userscript (' + ((listText.match(/\|/g) || []).length + 1) + ' names)');
 
 console.log(failures ? failures + ' check(s) failed' : 'all checks passed');
 process.exit(failures ? 1 : 0);

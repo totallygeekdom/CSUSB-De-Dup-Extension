@@ -23,7 +23,8 @@ Points view too. They are shown for information only: the rating is the points a
 | Last name | +15 same; +7 overlapping | -15 |  |
 | Address (the page's own comparer) | +25 | -3 (people move) | **Yes** |
 | Same address with the exact same first and last names (not a nickname, an initial or one name inside the other) | +10 extra | | |
-| Student type, academic level, school attended | +5 each | 0 |  |
+| Student type, academic level | +5 each | 0 |  |
+| Schools (the Schools row; a school the records share, or two different California high schools from the CDE directory, matched by the school's code, else its name) | +5 a school in common | -10 two different high schools; a college, or a school not on the list, never counts against the pair | |
 | Name of the other record found in an email address (counted whether or not the names match) | +6 first + last name, +4 first 3+ letters + last name (mar.soto), +3 first initial + last name, +2 first or last name alone (capped at +10 for the pair) | none |  |
 | Birth date found in an email address | +20 full date that matches, +3 birth year | -8 (a full date that disagrees) |  |
 | Bolt's own score | High +10, Medium +5 | Low -10; Bolt's analysis failed (it shows Error) -5; Bolt says "different people" -10, and then its High / Medium bonus is not given |  |

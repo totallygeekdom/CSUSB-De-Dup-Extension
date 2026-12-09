@@ -1,0 +1,2 @@
+# Schools the CDE public school directory does not list: one name per line (a # starts a comment).
+# Private high schools and the like can be added here; then run: node scripts/build-high-schools.js pubschls.txt

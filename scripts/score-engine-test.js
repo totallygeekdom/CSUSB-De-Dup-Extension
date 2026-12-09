@@ -20,8 +20,8 @@ const person = { first: 'Ana', last: 'Cruz' };
 // weights
 check(SCORE_W.address[0] === 25 && pts(score(person, person, { addrState: 'match' }), 'address') === 25, 'a matching address is +25');
 check(SCORE_W.address[1] === -3, 'a different address is still -3 (people move)');
-const soft = { studentType: 'ftf', level: 'ug', school: 'csusb' };
-check(['studentType', 'level', 'school'].every(k => pts(score({ ...person, ...soft }, { ...person, ...soft }), k) === 5), 'student type, academic level and school attended are +5 each');
+const soft = { studentType: 'ftf', level: 'ug' };
+check(['studentType', 'level'].every(k => pts(score({ ...person, ...soft }, { ...person, ...soft }), k) === 5), 'student type and academic level are +5 each');
 check(pts(score({ ...person, coyote: '009123456' }, { ...person, coyote: '009123456' }), 'coyote') === 120 && pts(score({ ...person, cas: '8812345' }, { ...person, cas: '8812345' }), 'cas') === 120 && pts(score({ ...person, coyote: '1' + '23456' }, { ...person, coyote: '654321' }), 'coyote') === -120 && pts(score({ ...person, cas: '123456' }, { ...person, cas: '654321' }), 'cas') === -18, 'a matching Coyote ID or CAS ID is +120; different Coyote IDs are -120, different CAS IDs -18');
 const casDiff = score({ ...person, dob: '2004-01-02' }, { ...person, dob: '2004-01-02', cas: '654321' }), casDiff2 = score({ ...person, dob: '2004-01-02', cas: '123456' }, { ...person, dob: '2004-01-02', cas: '654321' });
 check(casDiff2.hard === false && casDiff2.level === 'medium', 'different CAS IDs are not a hard conflict (a student can have several applications): same name and birth date stays Medium (' + casDiff2.points + ')');
@@ -143,8 +143,9 @@ pairs.forEach(([name, r]) => {
 });
 // a remembered pair follows a weight change: the same slots, rated by an engine whose address weight is lower
 const remembered = slotsToString(pairs[0][1].slots);
-const other = load(src.slice(a, b).replace('high: 70,', 'high: 100,'));
-check(pairs[0][1].level === 'high' && other.scoreSlots(slotsFromString(remembered)).level === 'medium', 'the same remembered slots re-rate under changed rules (High cutoff 70 -> 100: High -> Medium)');
+const stricter = pairs[0][1].points + 1; // a High cutoff just above this pair's points
+const other = load(src.slice(a, b).replace('high: 70,', 'high: ' + stricter + ','));
+check(pairs[0][1].level === 'high' && other.scoreSlots(slotsFromString(remembered)).level === 'medium', 'the same remembered slots re-rate under changed rules (High cutoff 70 -> ' + stricter + ': High -> Medium)');
 const slotText = slotsToString(pairs[0][1].slots);
 check(!/[A-Za-z]{6,}\.?\d?/.test(slotText.replace(/[a-z]+\.\d|[A-Za-z]+(?=,|$|\*)/g, '')) && !/ana|cruz|2004|@/i.test(slotText), 'the remembered text holds no names, dates or contact details: "' + slotText + '"');
 check(scoreSlots({ 'dob.0': 1, 'retiredRule.0': 1 }) === null && slotsFromString('dob.0,,x') === null && slotsFromString(undefined) === null, 'an unknown slot or a malformed text is not rated (so the chip reads Pending)');
@@ -157,6 +158,71 @@ check(scoreSlots({ 'dob.0': 1, 'retiredRule.0': 1 }) === null && slotsFromString
   check(!diff.items.some(i => i.key === 'bolt') && pts(diff, 'boltDifferent') === SCORE_W.boltDifferent, 'Bolt Medium + "different people": no Medium bonus, only ' + SCORE_W.boltDifferent);
   check(!diffHigh.items.some(i => i.key === 'bolt') && diff.points === base.points - SCORE_W.boltMedium + SCORE_W.boltDifferent, 'the points are the same with or without the bonus plus the penalty (' + diff.points + ')');
 }
+
+// the same address together with the exact same names
+const exactAddr = score(person, person, { addrState: 'match' });
+check(SCORE_W.addrName === 10 && pts(exactAddr, 'addressName') === 10, 'the same address with the exact same first and last names earns extra points (+10)');
+check(exactAddr.points === 15 + 15 + 25 + 10, 'same name + same address = first 15 + last 15 + address 25 + extra 10 (' + exactAddr.points + ')');
+check(pts(score(person, person, { addrState: 'mismatch' }), 'addressName') === null && pts(score(person, person), 'addressName') === null, 'no extra points without the same address');
+check(pts(score({ first: 'Robert', last: 'Cruz' }, { first: 'Bob', last: 'Cruz' }, { addrState: 'match' }), 'addressName') === null, 'a nickname is not the exact same name: no extra points');
+check(pts(score({ first: 'Lan', last: 'Vo' }, { first: 'Tran Mai Lan', last: 'Vo' }, { addrState: 'match' }), 'addressName') === null, 'one name inside the other is not the exact same name: no extra points');
+check(pts(score({ first: 'Ana', last: 'Del Rio Soto' }, { first: 'Ana', last: 'Soto' }, { addrState: 'match' }), 'addressName') === null, 'overlapping last names are not the exact same name: no extra points');
+check(pts(score({ first: 'Ana', last: 'Cruz' }, { first: 'Eva', last: 'Cruz' }, { addrState: 'match' }), 'addressName') === null, 'twins (different first names) at one address get no extra points');
+check(pts(score({ first: 'ANA', last: 'cruz' }, { first: 'Ana', last: 'Cruz ' }, { addrState: 'match' }), 'addressName') === 10, 'capitals and spacing do not matter');
+check(scoreSlots(exactAddr.slots).points === exactAddr.points, 'the extra points survive the remembered slots round trip (' + slotsToString(exactAddr.slots) + ')');
+
+// the same phone number together with the exact same names
+const ph = (a, b, p1, p2) => score({ ...a, phone: p1 }, { ...b, phone: p2 });
+const phoneExact = ph(person, person, '3105550101', '(310) 555-0101');
+check(SCORE_W.phoneName === 10 && pts(phoneExact, 'phoneName') === 10, 'the same phone number with the exact same first and last names earns extra points (+10)');
+check(pts(ph(person, person, '3105550101', '9515550199'), 'phoneName') === null && pts(score(person, person), 'phoneName') === null, 'no extra points without the same phone number');
+check(pts(ph({ first: 'Robert', last: 'Cruz' }, { first: 'Bob', last: 'Cruz' }, '3105550101', '3105550101'), 'phoneName') === null, 'a nickname is not the exact same name: no extra phone points');
+check(pts(ph({ first: 'Ana', last: 'Cruz' }, { first: 'Eva', last: 'Cruz' }, '3105550101', '3105550101'), 'phoneName') === null, 'different first names with one phone (a family): no extra points');
+check(pts(ph({ first: 'Ana', last: 'Del Rio Soto' }, { first: 'Ana', last: 'Soto' }, '3105550101', '3105550101'), 'phoneName') === null, 'overlapping last names are not the exact same name: no extra phone points');
+check(scoreSlots(phoneExact.slots).points === phoneExact.points, 'the phone extra survives the remembered slots round trip (' + slotsToString(phoneExact.slots) + ')');
+const both10 = score({ ...person, phone: '3105550101' }, { ...person, phone: '3105550101' }, { addrState: 'match' });
+check(pts(both10, 'phoneName') === 10 && pts(both10, 'addressName') === 10, 'the phone and the address extras add up when both apply');
+
+// the same email name on different domains
+const em = (x, y) => score({ ...person, emails: [x] }, { ...person, emails: [y] });
+const sameLocal = em('ana.cruz2004@gmail.com', 'ana.cruz2004@yahoo.com');
+check(SCORE_W.emailLocal === 10 && pts(sameLocal, 'emailLocal') === 10 && pts(sameLocal, 'email') === 15, 'the exact same email name on different domains: the same-name part +15 and an extra +10');
+check(pts(em('ana.cruz@gmail.com', 'ana.cruz@gmail.com'), 'emailLocal') === null && pts(em('ana.cruz@gmail.com', 'ana.cruz@gmail.com'), 'email') === 40, 'the same address is +40 and gets no domain extra');
+check(pts(em('maria.soto444@gmail.com', 'maria.soto1111@gmail.com'), 'emailLocal') === null && pts(em('maria.soto444@gmail.com', 'maria.soto1111@gmail.com'), 'email') === 15, 'names that differ in the numbers are not the exact same: no extra');
+check(pts(em('Ana.Cruz@Gmail.com', 'ana.cruz@yahoo.com'), 'emailLocal') === 10, 'capitals do not matter');
+check(pts(em('jd1@gmail.com', 'jd1@yahoo.com'), 'emailLocal') === null, 'a short name (under 5 letters) is not compared: no extra');
+check(pts(em('ana.cruz@gmail.com', 'eva.cruz@gmail.com'), 'emailLocal') === null, 'different names: no extra');
+check(scoreSlots(sameLocal.slots).points === sameLocal.points, 'the email extra survives the remembered slots round trip (' + slotsToString(sameLocal.slots) + ')');
+
+// schools: a shared school earns points; two different California high schools (from the CDE list) cost points; anything else is left alone
+const sch = (x, y) => score({ ...person, school: x }, { ...person, school: y });
+check(SCORE_W.schoolMatch === 5 && SCORE_W.schoolDiffer === -10, 'a shared school is +5, two different high schools -10');
+check(pts(sch('Patriot High School (054159)', 'Patriot High School (054159)'), 'school') === 5, 'the same school (same code) is +5');
+check(pts(sch('Patriot High School (054159)', 'PATRIOT HIGH'), 'school') === 5, 'the same school by name, with or without "School", the code and capitals: +5');
+check(pts(sch('Patriot High School (054159)', 'Norco High School (053950)'), 'school') === -10, 'two different high schools: -10');
+check(pts(sch('Patriot High School (054159)', 'Cal Poly Pomona (004696)'), 'school') === null, 'a high school and a college: no points either way');
+check(pts(sch('California State University, San Bernardino (001234)', 'University of California, Riverside (001316)'), 'school') === null, 'two different colleges: nothing (people attend several)');
+check(pts(sch('Patriot High School (054159)', 'Imaginary Prep Academy (999999)'), 'school') === null, 'a school that is not on the list is never counted against the pair');
+check(pts(sch('Patriot High School (054159)', 'Patriot High School (111111)'), 'school') === -10, 'two high schools with the same name but different codes are two schools: -10, not a match');
+check(pts(sch('Patriot High School (054159)', ''), 'school') === null && pts(score(person, person), 'school') === null, 'a school on one side only: nothing');
+check(pts(sch('Patriot High School (054159); Cal Poly Pomona (004696)', 'Cal Poly Pomona (004696)'), 'school') === 5, 'several schools in one value: one in common is a match');
+check(pts(sch('Patriot High School (054159) Norco High School (053950)', 'Norco High School (053950)'), 'school') === 5, 'several schools with codes in one value are split at each code');
+const schoolHard = scoreSlots(sch('Patriot High School (054159)', 'Norco High School (053950)').slots);
+check(schoolHard.points === sch('Patriot High School (054159)', 'Norco High School (053950)').points, 'the school points survive the remembered slots round trip');
+// misspellings
+check(pts(sch('Patriot High Scool', 'Patriot High School (054159)'), 'school') === 5, 'a misspelled school name is still the same school (Scool): +5');
+check(pts(sch('Patriott High School', 'Patriot Hgh'), 'school') === 5, 'misspellings on both sides still match: +5');
+check(pts(sch('Patriot Highschool', 'Patriot H.S.'), 'school') === 5, '"Highschool" and "H.S." read as "High School": +5');
+check(pts(sch('Patriot High Scool', 'Norco High Schol'), 'school') === -10, 'two misspelled names are still identified as different high schools: -10');
+check(pts(sch('Patriott High School', 'Norco High School (053950)'), 'school') === -10, 'a misspelled high school against another one: -10');
+check(pts(sch('Imaginary Prep Acadmy', 'Patriot High School (054159)'), 'school') === null, 'a misspelled name that is not close to any high school is not identified: nothing');
+check(pts(sch('Cal Poly Pomona', 'Cal Poly Pomna'), 'school') === 5, 'two names that are not on the list, one misspelled, still match: +5');
+check(pts(sch('Cal Poly Pomona', 'Cal State Fullerton'), 'school') === null, 'different colleges, even misspelled: nothing');
+check(pts(sch('Norco High School (053950)', 'Corona High School (053000)'), 'school') === -10, 'two real high schools whose names are only a few letters apart are different when their codes differ');
+const t0 = Date.now(); for (let q = 0; q < 200; q++) sch('Sunnyvale Hihg School ' + q, 'Fremont Hgh School ' + q); // names near nothing on the list: the work is bounded
+check(Date.now() - t0 < 5000, 'identifying 400 unlisted misspelled names takes ' + (Date.now() - t0) + ' ms');
+const listText = src.slice(src.indexOf('// ---- HIGH SCHOOLS START'), src.indexOf('// ---- HIGH SCHOOLS END'));
+check((listText.match(/\|/g) || []).length > 2000, 'the California high school list is in the userscript (' + ((listText.match(/\|/g) || []).length + 1) + ' names)');
 
 console.log(failures ? failures + ' check(s) failed' : 'all checks passed');
 process.exit(failures ? 1 : 0);

@@ -97,12 +97,15 @@ Points view too. They are shown for information only: the rating is the points a
 | Coyote ID (School Id, or the number of a coyote.csusb.edu email) | ${n(W.coyote[0])} | ${n(W.coyote[1])} (hard conflict; not when one ID comes from an email) | ${strong('coyote.0')} |
 | CAS ID | ${n(W.cas[0])} | ${n(W.cas[1])}, not a hard conflict (a student can have several applications) | ${strong('cas.0')} |
 | Date of birth (only when both records hold a valid date: a real calendar day, 1920 or later, at least 10 years ago) | ${n(W.dob[0])} | ${n(W.dob[1])}, not a hard conflict (one typo or a day/month swap: ${n(W.dobTypo[1])}) | ${strong('dob.0')} |
-| Email | ${n(W.email[0])} exact; ${n(W.emailName[0])} same name part (another domain, or only the numbers differ: maria.soto444 / maria.soto1111) | ${n(0)} (people have several) | ${strong('email.0', 'exact only')} |
+| Email | ${n(W.email[0])} exact; ${n(W.emailName[0])} same name part (another domain, or only the numbers differ: maria.soto444 / maria.soto1111), and ${n(W.emailLocal)} more when the whole name before the @ is the same on a different domain (ana.cruz@gmail.com / ana.cruz@yahoo.com) | ${n(0)} (people have several) | ${strong('email.0', 'exact only')} |
 | Phone | ${n(W.phone[0])} | ${n(0)} | ${strong('phone.0')} |
 | First name | ${n(W.first[0])} same; ${n(W.firstRelated[0])} nickname, initial or prefix | ${n(W.first[1])} | ${strong('first.0')} |
 | Last name | ${n(W.last[0])} same; ${n(W.lastPartial[0])} overlapping | ${n(W.last[1])} | ${strong('last.0')} |
 | Address (the page's own comparer) | ${n(W.address[0])} | ${n(W.address[1])} (people move) | ${strong('address.0')} |
-| Student type, academic level, school attended | ${n(W.soft[0])} each | ${n(0)} | ${strong('soft.0')} |
+| Same address with the exact same first and last names (not a nickname, an initial or one name inside the other) | ${n(W.addrName)} extra | | |
+| Same phone number with the exact same first and last names | ${n(W.phoneName)} extra | | |
+| Student type, academic level | ${n(W.soft[0])} each | ${n(0)} | ${strong('soft.0')} |
+| Schools (the Schools row; a school the records share, or two different California high schools from the CDE directory, matched by the school's code, else its name) | ${n(W.schoolMatch)} a school in common | ${n(W.schoolDiffer)} two different high schools; a college, or a school not on the list, never counts against the pair | |
 | Name of the other record found in an email address (counted whether or not the names match) | ${n(W.emailNameFull)} first + last name, ${n(W.emailNamePartial)} first 3+ letters + last name (mar.soto), ${n(W.emailNameInitial)} first initial + last name, ${n(W.emailNameOne)} first or last name alone (capped at ${n(W.emailNameCap)} for the pair) | none | ${strong('emailNameFull')} |
 | Birth date found in an email address | ${n(W.emailDobFull)} full date that matches, ${n(W.emailDobYear)} birth year | ${n(W.emailDobConflict)} (a full date that disagrees) | ${strong('emailDobFull')} |
 | Bolt's own score | High ${n(W.boltHigh)}, Medium ${n(W.boltMedium)} | Low ${n(W.boltLow)}; Bolt's analysis failed (it shows Error) ${n(W.boltError)}; Bolt says "different people" ${n(W.boltDifferent)}, and then its High / Medium bonus is not given | ${strong('boltHigh')} |

@@ -22,7 +22,7 @@ Points view too. They are shown for information only: the rating is the points a
 | First name | +15 same; +7 nickname, initial or prefix | -30 |  |
 | Last name | +15 same; +7 overlapping | -15 |  |
 | Address (the page's own comparer) | +25 | -3 (people move) | **Yes** |
-| Same address with the exact same first and last names (not a nickname, an initial or one name inside the other) | +30 extra | | |
+| Same address with the exact same first and last names (not a nickname, an initial or one name inside the other) | +30 extra | | **Yes** |
 | Same phone number with the exact same first and last names | +10 extra | | |
 | Student type, academic level | +5 each | 0 |  |
 | Schools (the Schools row; a school the records share, or two different California high schools from the CDE directory, matched by the school's code, else its name) | +5 a school in common | -10 two different high schools; a college, or a school not on the list, never counts against the pair | |

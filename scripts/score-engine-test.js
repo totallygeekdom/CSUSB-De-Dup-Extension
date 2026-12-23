@@ -7,8 +7,8 @@ const path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', 'Element451-UI-Perfection-v2.user.js'), 'utf8');
 const a = src.indexOf('// ---- SCORE ENGINE START'), b = src.indexOf('// ---- SCORE ENGINE END');
 if (a < 0 || b < a) { console.error('SCORE ENGINE markers not found in the userscript'); process.exit(1); }
-const load = (text) => new Function(text + '\nreturn { scorePair, SCORE_W, scoreSlots, slotsToString, slotsFromString };')();
-const { scorePair, SCORE_W, scoreSlots, slotsToString, slotsFromString } = load(src.slice(a, b));
+const load = (text) => new Function(text + '\nreturn { scorePair, SCORE_W, scoreSlots, slotsToString, slotsFromString, SLOT_STRONG };')();
+const { scorePair, SCORE_W, scoreSlots, slotsToString, slotsFromString, SLOT_STRONG } = load(src.slice(a, b));
 
 let failures = 0;
 const check = (ok, label) => { console.log((ok ? 'ok   ' : 'FAIL ') + label); if (!ok) failures++; };
@@ -169,6 +169,7 @@ check(pts(score({ first: 'Lan', last: 'Vo' }, { first: 'Tran Mai Lan', last: 'Vo
 check(pts(score({ first: 'Ana', last: 'Del Rio Soto' }, { first: 'Ana', last: 'Soto' }, { addrState: 'match' }), 'addressName') === null, 'overlapping last names are not the exact same name: no extra points');
 check(pts(score({ first: 'Ana', last: 'Cruz' }, { first: 'Eva', last: 'Cruz' }, { addrState: 'match' }), 'addressName') === null, 'twins (different first names) at one address get no extra points');
 check(pts(score({ first: 'ANA', last: 'cruz' }, { first: 'Ana', last: 'Cruz ' }, { addrState: 'match' }), 'addressName') === 30, 'capitals and spacing do not matter');
+check(exactAddr.items.find(i => i.key === 'addressName').strong === true && SLOT_STRONG.includes('addrName'), 'the same name at the same address is tagged a strong match');
 check(scoreSlots(exactAddr.slots).points === exactAddr.points, 'the extra points survive the remembered slots round trip (' + slotsToString(exactAddr.slots) + ')');
 
 check(score(person, person, { addrState: 'match', bolt: { level: 'low' } }).level === 'high' && score(person, person, { addrState: 'match', bolt: { level: 'medium' } }).level === 'high', 'the same name and address stay High with Bolt Medium and with Bolt Low (-10, 75 points)');

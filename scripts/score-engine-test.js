@@ -161,16 +161,21 @@ check(scoreSlots({ 'dob.0': 1, 'retiredRule.0': 1 }) === null && slotsFromString
 
 // the same address together with the exact same names
 const exactAddr = score(person, person, { addrState: 'match' });
-check(SCORE_W.addrName === 10 && pts(exactAddr, 'addressName') === 10, 'the same address with the exact same first and last names earns extra points (+10)');
-check(exactAddr.points === 15 + 15 + 25 + 10, 'same name + same address = first 15 + last 15 + address 25 + extra 10 (' + exactAddr.points + ')');
+check(SCORE_W.addrName === 20 && pts(exactAddr, 'addressName') === 20, 'the same address with the exact same first and last names earns extra points (+20)');
+check(exactAddr.points === 15 + 15 + 25 + 20 && exactAddr.level === 'high', 'same name + same address = first 15 + last 15 + address 25 + extra 20 = ' + exactAddr.points + ', which is High');
 check(pts(score(person, person, { addrState: 'mismatch' }), 'addressName') === null && pts(score(person, person), 'addressName') === null, 'no extra points without the same address');
 check(pts(score({ first: 'Robert', last: 'Cruz' }, { first: 'Bob', last: 'Cruz' }, { addrState: 'match' }), 'addressName') === null, 'a nickname is not the exact same name: no extra points');
 check(pts(score({ first: 'Lan', last: 'Vo' }, { first: 'Tran Mai Lan', last: 'Vo' }, { addrState: 'match' }), 'addressName') === null, 'one name inside the other is not the exact same name: no extra points');
 check(pts(score({ first: 'Ana', last: 'Del Rio Soto' }, { first: 'Ana', last: 'Soto' }, { addrState: 'match' }), 'addressName') === null, 'overlapping last names are not the exact same name: no extra points');
 check(pts(score({ first: 'Ana', last: 'Cruz' }, { first: 'Eva', last: 'Cruz' }, { addrState: 'match' }), 'addressName') === null, 'twins (different first names) at one address get no extra points');
-check(pts(score({ first: 'ANA', last: 'cruz' }, { first: 'Ana', last: 'Cruz ' }, { addrState: 'match' }), 'addressName') === 10, 'capitals and spacing do not matter');
+check(pts(score({ first: 'ANA', last: 'cruz' }, { first: 'Ana', last: 'Cruz ' }, { addrState: 'match' }), 'addressName') === 20, 'capitals and spacing do not matter');
 check(scoreSlots(exactAddr.slots).points === exactAddr.points, 'the extra points survive the remembered slots round trip (' + slotsToString(exactAddr.slots) + ')');
 
+check(score(person, person, { addrState: 'match', bolt: { level: 'low' } }).level === 'medium' && score(person, person, { addrState: 'match', bolt: { level: 'medium' } }).level === 'high', 'the same name and address stay High with Bolt Medium; Bolt Low (-10) brings it to Medium');
+const jr = (d1, d2) => score({ ...person, dob: d1 }, { ...person, dob: d2 }, { addrState: 'match' });
+check(pts(jr('1970-05-05', '2004-02-02'), 'addressName') === null, 'clearly different birth dates (a father and son): no same-name-and-address extra');
+check(pts(jr('2004-01-02', '2004-01-02'), 'addressName') === 20 && pts(jr('2004-01-02', '2004-01-12'), 'addressName') === 20 && pts(score(person, { ...person, dob: '2004-01-02' }, { addrState: 'match' }), 'addressName') === 20, 'the extra still applies with the same birth date, a one-digit typo, or no date on one side');
+check(pts(score({ ...person, dob: '1970-05-05', phone: '3105550101' }, { ...person, dob: '2004-02-02', phone: '3105550101' }), 'phoneName') === null, 'clearly different birth dates: no same-name-and-phone extra either');
 // the same phone number together with the exact same names
 const ph = (a, b, p1, p2) => score({ ...a, phone: p1 }, { ...b, phone: p2 });
 const phoneExact = ph(person, person, '3105550101', '(310) 555-0101');
@@ -181,7 +186,7 @@ check(pts(ph({ first: 'Ana', last: 'Cruz' }, { first: 'Eva', last: 'Cruz' }, '31
 check(pts(ph({ first: 'Ana', last: 'Del Rio Soto' }, { first: 'Ana', last: 'Soto' }, '3105550101', '3105550101'), 'phoneName') === null, 'overlapping last names are not the exact same name: no extra phone points');
 check(scoreSlots(phoneExact.slots).points === phoneExact.points, 'the phone extra survives the remembered slots round trip (' + slotsToString(phoneExact.slots) + ')');
 const both10 = score({ ...person, phone: '3105550101' }, { ...person, phone: '3105550101' }, { addrState: 'match' });
-check(pts(both10, 'phoneName') === 10 && pts(both10, 'addressName') === 10, 'the phone and the address extras add up when both apply');
+check(pts(both10, 'phoneName') === 10 && pts(both10, 'addressName') === 20, 'the phone and the address extras add up when both apply');
 
 // the same email name on different domains
 const em = (x, y) => score({ ...person, emails: [x] }, { ...person, emails: [y] });

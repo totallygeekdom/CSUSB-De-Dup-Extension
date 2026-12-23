@@ -22,7 +22,7 @@ Points view too. They are shown for information only: the rating is the points a
 | First name | +15 same; +7 nickname, initial or prefix | -30 |  |
 | Last name | +15 same; +7 overlapping | -15 |  |
 | Address (the page's own comparer) | +25 | -3 (people move) | **Yes** |
-| Same address with the exact same first and last names (not a nickname, an initial or one name inside the other) | +10 extra | | |
+| Same address with the exact same first and last names (not a nickname, an initial or one name inside the other) | +20 extra | | |
 | Same phone number with the exact same first and last names | +10 extra | | |
 | Student type, academic level | +5 each | 0 |  |
 | Schools (the Schools row; a school the records share, or two different California high schools from the CDE directory, matched by the school's code, else its name) | +5 a school in common | -10 two different high schools; a college, or a school not on the list, never counts against the pair | |
@@ -48,30 +48,30 @@ Each row is run through the live engine (the Bolt score is not included unless t
 
 | Pair | Points | Rating |
 |---|---|---|
+| Same name + DOB + email + address, different phones | 155 | **High** |
 | Same Coyote ID + same name | 150 | **High** |
 | Same CAS ID + same name | 150 | **High** |
-| Same name + DOB + email + address, different phones | 145 | **High** |
-| Same DOB + name + address, Bolt High | 115 | **High** |
-| Same name + email + address, Bolt High | 115 | **High** |
+| Same DOB + name + address, Bolt High | 125 | **High** |
+| Same name + email + address, Bolt High | 125 | **High** |
+| Same name + phone + address, Bolt High | 120 | **High** |
+| Jr./Sr. (same name, address, family email, no DOB on file) | 119 | **High** |
+| Same DOB + name + address | 115 | **High** |
 | Same DOB + email + name | 110 | **High** |
-| Same name + phone + address, Bolt High | 110 | **High** |
-| Jr./Sr. (same name, address, family email, no DOB on file) | 109 | **High** |
 | Same Coyote ID, different first name | 105 | **High** |
 | Same Coyote ID + name, clearly different DOB | 105 | **High** |
-| Same DOB + name + address | 105 | **High** |
 | Same DOB + phone + name | 105 | **High** |
-| Same name, email, phone and address, clearly different DOB | 95 | **High** |
-| Same name, address and soft fields, Bolt High (nothing else strong) | 90 | **High** |
+| Same name, address and soft fields, Bolt High (nothing else strong) | 100 | **High** |
 | Same DOB + address, same last name only | 80 | **High** |
-| Same name + email + address + soft fields, clearly different DOB | 75 | **High** |
+| Same name, email, phone and address, clearly different DOB | 75 | **High** |
+| Same name + address + DOB, applicant vs a contact with a Coyote ID | 75 | **High** |
 | Same name, a family name put first on one record (Lan Vo / Tran Mai Lan Vo), same DOB | 70 | **High** |
 | Same DOB + name only | 70 | **High** |
 | Same name + DOB + email, applicant vs a contact with a Coyote ID | 70 | **High** |
 | Same DOB + address, no names on either record | 65 | Medium |
-| Same name + address + DOB, applicant vs a contact with a Coyote ID | 65 | Medium |
-| Jr./Sr. with clearly different DOBs | 64 | Medium |
+| Same name + email + address + soft fields, clearly different DOB | 65 | Medium |
 | Bolt flags "different people", same name + birth date | 60 | Medium |
 | Bolt rates Medium but flags "different people", same name + birth date | 60 | Medium |
+| Jr./Sr. with clearly different DOBs | 54 | Medium |
 | Different CAS IDs, same name and birth date | 52 | Medium |
 | Same first name, overlapping last names, emails differing only in the numbers (maria.soto444 / maria.soto1111) | 47 | Medium |
 
@@ -84,14 +84,14 @@ points add up. Closest to Medium first.
 | Pair | Points | How it adds up |
 |---|---|---|
 | Same name only, Bolt High | 40 | First name +15, Last name +15, Bolt +10 |
+| Different Coyote IDs, everything else the same | 35 | Coyote ID -120, Date of birth +40, Email +40, First name +15, Last name +15, Address +25, Same name at the same address +20 (hard conflict: capped at Low) |
+| Same name + address, applicant vs a contact with a Coyote ID | 35 | Applicant vs Coyote ID -40, First name +15, Last name +15, Address +25, Same name at the same address +20 |
 | Same name, nothing else known | 30 | First name +15, Last name +15 |
 | Same name, different address | 27 | First name +15, Last name +15, Address -3 |
-| Different Coyote IDs, everything else the same | 25 | Coyote ID -120, Date of birth +40, Email +40, First name +15, Last name +15, Address +25, Same name at the same address +10 (hard conflict: capped at Low) |
-| Same name + address, applicant vs a contact with a Coyote ID | 25 | Applicant vs Coyote ID -40, First name +15, Last name +15, Address +25, Same name at the same address +10 |
-| Same name, different birth date, same address | 20 | Date of birth -45, First name +15, Last name +15, Address +25, Same name at the same address +10 |
 | Same name, Bolt says Low | 20 | First name +15, Last name +15, Bolt -10 |
 | Siblings: same last name and family email, no shared address | 14 | Email +40, First name -30, Name in email +4 |
 | Same name, birth date one typo apart | 10 | Date of birth -20, First name +15, Last name +15 |
+| Same name, different birth date, same address | 10 | Date of birth -45, First name +15, Last name +15, Address +25 |
 | Same first name only, different last name | 0 | First name +15, Last name -15 |
 | Same email only (a shared family email), different names | -3 | Email +40, First name -30, Last name -15, Name in email +2 |
 | Same name, clearly different birth date | -15 | Date of birth -45, First name +15, Last name +15 |

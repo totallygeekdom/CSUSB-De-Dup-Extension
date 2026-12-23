@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Element451 - UI Perfection v2
 // @namespace    http://tampermonkey.net/
-// @version      2.347
+// @version      2.348
 // @description  Merge workflow automation for Element451's redesigned "Deduplication" review-queue UI (elm-deduplication-index / elm-duplicate-field-diff-form)
 // @author       You
 // @match        https://*.element451.io/*
@@ -14,7 +14,7 @@
     // Runs once per page even if it is installed twice (e.g. in Tampermonkey and in the Chrome extension).
     if (window.__elm451UiPerfectionLoaded) return;
     window.__elm451UiPerfectionLoaded = true;
-    const VERSION = '2.347'; // keep in sync with @version
+    const VERSION = '2.348'; // keep in sync with @version
     // Browser storage can refuse a read (blocked by a policy) or a write (full: the Database script's entries share the same few MB).
     // Neither may stop the script mid-step (a failed counter write used to keep "Next duplicate" from being pressed), so every
     // read and write goes through these: a refused read is "nothing stored", a refused write returns false.
@@ -4121,7 +4121,7 @@
             if (!canNotify() || Notification.permission !== 'granted') return false;
             const n = new Notification('Auto-merge stopped', { body: reason, tag: 'elm2-auto-merge-stop', renotify: true, requireInteraction: true }); // one at a time, but each stop alerts again (a same-tag notification replaces the last one silently without renotify)
             n.onclick = () => { try { window.focus(); n.close(); } catch (e) {} };
-            return true;
+            return n;
         } catch (e) { return false; }
     }
     function showStopNotice(reason) {
@@ -4143,15 +4143,29 @@
         el.appendChild(text); el.appendChild(close);
         st.appendChild(el);
         requestAnimationFrame(() => el.classList.add('visible'));
+        return el;
     }
     // Returns true when a notice was sent (the shorter toast the caller would show is then not needed).
-    function announceStop(reason) {
+    // late = true: the stop is a guess (a merge that is only slow looks like a merge that did not happen), so the notice is taken back
+    // by retractLateStop() if the merge then completes after all.
+    let lateStop = null;
+    function announceStop(reason, late) {
         if (!autoRunActive) return false;
         autoRunActive = false;
         console.log('[elm2] Auto-merge stopped:', reason);
         if (!CFG.NOTIFY_STOP) return false;
-        if (!systemNotify(reason)) showStopNotice(reason);
+        const n = systemNotify(reason), el = n ? null : showStopNotice(reason);
+        if (late) lateStop = { n, el };
         return true;
+    }
+    function retractLateStop() {
+        if (!lateStop) return;
+        const { n, el } = lateStop;
+        lateStop = null;
+        try { if (n) n.close(); } catch (e) { /* already closed */ }
+        if (el) { el.classList.remove('visible'); setTimeout(() => el.remove(), 250); }
+        autoRunActive = true; // the run carries on
+        console.log('[elm2] The merge did complete after all: the stop notice was taken back');
     }
     // The countdown itself: a centred dialog over a dimmed page, with a draining ring around the
     // seconds left, a plain-language summary and a Cancel button. The overlay also stops stray
@@ -4655,14 +4669,19 @@
             autoRunActive = true;
             btn.click();
             setTimeout(hideMergeModal, LINGER);
-            // Watchdog: a merge shows a "Merge completed" card. If it never comes (for example a
-            // confirmation dialog is waiting), the console says so.
-            setTimeout(() => {
-                if (getPairKey() !== key || completionCardVisible()) return;
+            // Watchdog: a merge shows a "Merge completed" card, but Element can take a while to finish one. Nothing is announced while the pair
+            // is still the one on screen and nothing is wrong: a dialog that stays open for 6 s is announced ("Element is asking something");
+            // with no dialog and no card the merge gets 30 s before it is called stuck. If it completes after that, the notice is taken back.
+            const w0 = Date.now();
+            const watch = setInterval(() => {
+                if (getPairKey() !== key || completionCardVisible()) { clearInterval(watch); return; }
                 const dlg = document.querySelector('bolt-dialog');
+                const waited = Date.now() - w0;
+                if (!(dlg ? waited >= 6000 : waited >= 30000)) return;
+                clearInterval(watch);
                 console.log('[elm2] Merge Contacts clicked but no "Merge completed" card;', dlg ? 'dialog open: ' + dlg.textContent.replace(/\s+/g, ' ').trim().slice(0, 160) : 'no dialog open');
-                if (!announceStop(dlg ? 'Element is asking something (see the dialog).' : 'no "Merge completed" card appeared after 6 s.')) showMergeNotice(dlg ? 'Auto-merge stopped: Element is asking something (see the dialog)' : 'Auto-merge stopped: no "Merge completed" card after 6 s', true);
-            }, 6000);
+                if (!announceStop(dlg ? 'Element is asking something (see the dialog).' : 'no "Merge completed" card appeared after 30 s.', true)) showMergeNotice(dlg ? 'Auto-merge stopped: Element is asking something (see the dialog)' : 'Auto-merge stopped: no "Merge completed" card after 30 s', true);
+            }, 500);
         };
         // At 0 the button was still disabled: hold the dialog and check again until it is enabled (or BTN_WAIT_MS pass).
         const waitForButton = () => {
@@ -5049,6 +5068,7 @@
         const card = document.querySelector('.merge-completion-state');
         if (!card || card.dataset.elm2Handled || !card.getClientRects().length) return; // absent, handled, or hidden
         card.dataset.elm2Handled = '1';
+        retractLateStop(); // a merge that was only slow: the stop notice sent for it is taken back
         formWasAbsent = true; // the next pair is a new one, whatever its key says
         if (pendingMergeToast && Date.now() - pendingMergeToast.at < 20000 && toastsEnabled()) showMergeNotice(pendingMergeToast.text, true);
         pendingMergeToast = null;

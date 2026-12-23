@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Element451 - UI Perfection v2
 // @namespace    http://tampermonkey.net/
-// @version      2.345
+// @version      2.346
 // @description  Merge workflow automation for Element451's redesigned "Deduplication" review-queue UI (elm-deduplication-index / elm-duplicate-field-diff-form)
 // @author       You
 // @match        https://*.element451.io/*
@@ -14,7 +14,7 @@
     // Runs once per page even if it is installed twice (e.g. in Tampermonkey and in the Chrome extension).
     if (window.__elm451UiPerfectionLoaded) return;
     window.__elm451UiPerfectionLoaded = true;
-    const VERSION = '2.345'; // keep in sync with @version
+    const VERSION = '2.346'; // keep in sync with @version
     // Browser storage can refuse a read (blocked by a policy) or a write (full: the Database script's entries share the same few MB).
     // Neither may stop the script mid-step (a failed counter write used to keep "Next duplicate" from being pressed), so every
     // read and write goes through these: a refused read is "nothing stored", a refused write returns false.
@@ -2427,7 +2427,7 @@
         first: [15, -30], firstRelated: [7, 0], last: [15, -15], lastPartial: [7, 0],
         address: [25, -3], soft: [5, 0],
         // The same address together with the exact same first and last names (not a nickname, an initial or one name inside the other): one person, not a household.
-        addrName: 20, // 15 + 15 + 25 + 20 = 75: the same name at the same address alone is High
+        addrName: 30, // 15 + 15 + 25 + 30 = 85: the same name at the same address is High, even when Bolt rates the pair Low (75)
         // The same phone number together with the exact same first and last names, likewise.
         phoneName: 10,
         // Two email addresses that are the same before the @ (numbers, dots and all) on different domains (ana.cruz@gmail.com and ana.cruz@yahoo.com): on top of emailName.

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Element451 - UI Perfection v2
 // @namespace    http://tampermonkey.net/
-// @version      2.346
+// @version      2.347
 // @description  Merge workflow automation for Element451's redesigned "Deduplication" review-queue UI (elm-deduplication-index / elm-duplicate-field-diff-form)
 // @author       You
 // @match        https://*.element451.io/*
@@ -14,7 +14,7 @@
     // Runs once per page even if it is installed twice (e.g. in Tampermonkey and in the Chrome extension).
     if (window.__elm451UiPerfectionLoaded) return;
     window.__elm451UiPerfectionLoaded = true;
-    const VERSION = '2.346'; // keep in sync with @version
+    const VERSION = '2.347'; // keep in sync with @version
     // Browser storage can refuse a read (blocked by a policy) or a write (full: the Database script's entries share the same few MB).
     // Neither may stop the script mid-step (a failed counter write used to keep "Next duplicate" from being pressed), so every
     // read and write goes through these: a refused read is "nothing stored", a refused write returns false.
@@ -2602,7 +2602,7 @@
     // rating it came to. The list's chips are then re-rated with the weights in force now: change a weight and every remembered pair follows,
     // without being opened again. A slot is a name in SCORE_W, plus .0 (the match weight) or .1 (the mismatch weight) for the paired ones.
     // scorePair builds the slots and scoreSlots turns them into points and a rating, so there is one place that decides what a rating is.
-    const SLOT_STRONG = ['coyote.0', 'cas.0', 'dob.0', 'email.0', 'phone.0', 'address.0'], SLOT_HARD = ['coyote.1']; // different CAS IDs are not hard: a student can apply more than once
+    const SLOT_STRONG = ['coyote.0', 'cas.0', 'dob.0', 'email.0', 'phone.0', 'address.0', 'addrName'], SLOT_HARD = ['coyote.1']; // different CAS IDs are not hard: a student can apply more than once
     function slotWeight(slot) {
         const m = /^(\w+)\.(\d)$/.exec(slot);
         const w = m ? SCORE_W[m[1]] : SCORE_W[slot];
@@ -2727,7 +2727,7 @@
         // The same address with the exact same first and last names: extra points (it can only be one person: not twins, which have different first names)
         // (not when both records hold valid birth dates that clearly differ: a father and son can share a name and an address)
         const dobClash = !!(da && db && da !== db && !scDateTypo(da, db));
-        if (ev.addrState === 'match' && firstState === 'same' && lastState === 'same' && !dobClash) add('addressName', 'Same name at the same address', W.addrName, 'for', 'the exact same name at the same address', { slot: 'addrName' });
+        if (ev.addrState === 'match' && firstState === 'same' && lastState === 'same' && !dobClash) add('addressName', 'Same name at the same address', W.addrName, 'for', 'the exact same name at the same address', { strong: true, slot: 'addrName' });
         // The same phone number with the exact same first and last names: extra points, the same way
         if (pa && pb && pa === pb && firstState === 'same' && lastState === 'same' && !dobClash) add('phoneName', 'Same name with the same phone', W.phoneName, 'for', 'the exact same name with the same phone number', { slot: 'phoneName' });
         // Soft fields

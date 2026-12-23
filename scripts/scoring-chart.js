@@ -102,7 +102,7 @@ Points view too. They are shown for information only: the rating is the points a
 | First name | ${n(W.first[0])} same; ${n(W.firstRelated[0])} nickname, initial or prefix | ${n(W.first[1])} | ${strong('first.0')} |
 | Last name | ${n(W.last[0])} same; ${n(W.lastPartial[0])} overlapping | ${n(W.last[1])} | ${strong('last.0')} |
 | Address (the page's own comparer) | ${n(W.address[0])} | ${n(W.address[1])} (people move) | ${strong('address.0')} |
-| Same address with the exact same first and last names (not a nickname, an initial or one name inside the other) | ${n(W.addrName)} extra | | |
+| Same address with the exact same first and last names (not a nickname, an initial or one name inside the other) | ${n(W.addrName)} extra | | ${strong('addrName')} |
 | Same phone number with the exact same first and last names | ${n(W.phoneName)} extra | | |
 | Student type, academic level | ${n(W.soft[0])} each | ${n(0)} | ${strong('soft.0')} |
 | Schools (the Schools row; a school the records share, or two different California high schools from the CDE directory, matched by the school's code, else its name) | ${n(W.schoolMatch)} a school in common | ${n(W.schoolDiffer)} two different high schools; a college, or a school not on the list, never counts against the pair | |
